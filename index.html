@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>.клерти // HUB</title>
+  <style>
+    :root {
+      --bg: #080711;
+      --card: #151226;
+      --accent: #7c5cff;
+      --text: #f3f1ff;
+      --muted: #9e98c2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card);
+      padding: 14px 16px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    button {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button.active, button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .panel {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <strong>.клерти</strong>
+      <div class="muted">Новорічний міні-хаб</div>
+    </div>
+    <div>Баланс: <strong id="bal">100</strong> монет</div>
+  </div>
+
+  <div class="grid" id="modes"></div>
+
+  <div class="panel" id="stage"></div>
+
+  <div class="panel">
+    <strong>Інвентар</strong>
+    <div id="inv" class="muted" style="margin-top:8px;">Поки порожньо</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "klertu_mini_state_v1";
+    const MODES = [
+      { id: "spin", title: "Рулетка" },
+      { id: "crash", title: "Краш" },
+      { id: "mines", title: "Міни" },
+      { id: "case", title: "Сніговий кейс" }
+    ];
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
+      balance: 100,
+      mode: "spin",
+      inv: []
+    };
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    function addItem(name) {
+      state.inv.push(name);
+    }
+
+    function playMode() {
+      if (state.mode === "spin") {
+        if (state.balance < 10) return alert("Недостатньо монет");
+        state.balance -= 10;
+        const win = Math.random() < 0.5 ? 20 : 0;
+        state.balance += win;
+        alert(win ? "Виграш +20 монет!" : "Цього разу повз");
+      } else if (state.mode === "crash") {
+        if (state.balance < 15) return alert("Недостатньо монет");
+        state.balance -= 15;
+        const mult = (1 + Math.random() * 1.5).toFixed(2);
+        const prize = Math.round(15 * Number(mult));
+        state.balance += prize;
+        alert(`Зібрав x${mult} (+${prize})`);
+      } else if (state.mode === "mines") {
+        if (state.balance < 10) return alert("Недостатньо монет");
+        state.balance -= 10;
+        if (Math.random() < 0.65) {
+          state.balance += 18;
+          alert("Клітинка безпечна: +18");
+        } else {
+          alert("Підірвався на міні!");
+        }
+      } else if (state.mode === "case") {
+        const items = ["Снігова шапка", "Мандарин", "Гірлянда"];
+        const drop = items[Math.floor(Math.random() * items.length)];
+        addItem(drop);
+        alert("Випало: " + drop);
+      }
+      save();
+    }
+
+    function render() {
+      document.getElementById("bal").textContent = state.balance;
+
+      const modesEl = document.getElementById("modes");
+      modesEl.innerHTML = "";
+      MODES.forEach((m) => {
+        const btn = document.createElement("button");
+        btn.textContent = m.title;
+        if (state.mode === m.id) btn.className = "active";
+        btn.onclick = () => {
+          state.mode = m.id;
+          render();
+        };
+        modesEl.appendChild(btn);
+      });
+
+      const current = MODES.find((m) => m.id === state.mode);
+      document.getElementById("stage").innerHTML = `
+        <h3 style="margin-top:0;">${current.title}</h3>
+        <p class="muted">Натисни кнопку, щоб зробити спробу. Прогрес зберігається автоматично.</p>
+        <button class="primary" onclick="playMode()">Запустити</button>
+      `;
+
+      const invEl = document.getElementById("inv");
+      invEl.textContent = state.inv.length ? state.inv.join(", ") : "Поки порожньо";
+    }
+
+    render();
+  </script>
+</body>
+</html>
